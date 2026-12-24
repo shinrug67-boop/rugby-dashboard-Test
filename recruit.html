@@ -48,6 +48,8 @@ header .sub { font-size:12.5px; color:var(--ink-2); margin-top:2px; }
 .picker .side.b { border-top:3px solid var(--b); }
 .picker .side .name { font-size:16px; font-weight:700; margin-top:6px; }
 .picker .side .pos { font-size:12px; color:var(--ink-muted); }
+.picker .side .sample { font-size:11px; color:var(--ink-muted); margin-top:4px; }
+.picker .side .sample.warn { color:var(--b); font-weight:700; }
 .picker .fg { margin-bottom:6px; }
 .picker .fg select { width:100%; max-width:none; }
 .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; margin-bottom:var(--gap); min-width:0; }
@@ -127,12 +129,14 @@ footer { margin-top:16px; font-size:12px; color:var(--ink-muted); }
       <div class="fg"><label id="lbl-player-a"></label><select id="f-player-a"></select></div>
       <div class="name" id="name-a">—</div>
       <div class="pos" id="pos-a"></div>
+      <div class="sample" id="sample-a"></div>
     </div>
     <div class="side b">
       <div class="fg"><label id="lbl-team-b"></label><select id="f-team-b"></select></div>
       <div class="fg"><label id="lbl-player-b"></label><select id="f-player-b"></select></div>
       <div class="name" id="name-b">—</div>
       <div class="pos" id="pos-b"></div>
+      <div class="sample" id="sample-b"></div>
     </div>
   </div>
 
@@ -154,7 +158,7 @@ const UI = {
   ja:{ nav_home:'ホーム', nav_kick:'キック', nav_attack:'アタック', nav_defense:'ディフェンス', nav_lineout:'ラインアウト', nav_scrum:'スクラム', nav_game:'試合サマリー', nav_compare:'選手比較', nav_player:'個人スタッツ', nav_recruit:'大学生比較',
     logout_btn:'ログアウト', lang_btn:'EN',
     doctitle:'大学生選手比較 — Rugby Analytics',
-    page_title:'大学生選手比較', page_sub:'リクルート用: 大学生選手2名のスタッツを合計・1試合平均で比較(データ: Opta Stats Perform)',
+    page_title:'大学生選手比較', page_sub:'リクルート用: 大学生選手2名のスタッツを合計・プレー時間80分あたりで比較(出場時間が短い選手は参考値として表示、データ: Opta Stats Perform)',
     f_comp:'コンペティション', f_season:'シーズン', all_comp:'全コンペ', all_season:'全シーズン',
     team_a:'チームA', player_a:'選手A', team_b:'チームB', player_b:'選手B',
     pick_team:'チームを選択', pick_player:'選手を選択',
@@ -174,12 +178,15 @@ const UI = {
     lo_catch:'ラインアウト成功率(捕球)', lo_catch_n:'ATキャッチ数', lo_steal:'DFラインアウトスティール数',
     note_total:(tot)=>`合計 ${tot}`,
     note_pct:(n,d)=>`${n} / ${d}`,
+    per80_suffix:'/80分',
+    sample_note:(gp,mins)=>`出場 ${gp}試合・${Math.round(mins)}分`,
+    sample_warn:'⚠ サンプルが少ないため参考値',
     off_scrum_pct:'アタックスクラム成功率', def_scrum_pressure:'ディフェンススクラムPressure%', def_scrum_success:'ディフェンススクラム成功率',
-    foot:'定義: キャリーゲインm=Distance+ / ポストコンタクトm=Metres3合計 / DF Beaten=Attacking Qualities×Defender Beaten / オフロード=Pass×Offload(結果Own Player/To Ground/To Opposition)、成功=Own Player / タックル成功率=(成功各種+Offload Allowed/Pen Conceded)÷タックル(Missed/Ineffective除外) / ジャッカル=Collection×Jackal、成功=Success / OOA=Ruck OOAのqualifier4(Attacking/Defensive OOA) / キックメーター=Kick in Play区間のDistance+合計 / ラインアウトスロー成功率=投げ手個人のWon÷総投球(HOのみ表示) / ラインアウト成功率(捕球)=捕球者個人の自チーム投球Won÷総捕球、DFスティール=Lineout TakeのSteal系(LOのみ表示) / アタックスクラム成功率=Offensive Scrum(action=28)個人参加行のうちWon Outright/Won Free Kick/Won Penalty/Won Penalty Try/Won Try÷総参加数 / ディフェンススクラムPressure%=Defensive Scrum(action=29)個人参加行のうちLost Outright/Lost Free Kick/Lost Pen Con/Lost Reversed÷総参加数 / ディフェンススクラム成功率=Pressure%の分子にWon Outrightを加えたもの(反則を与えなければ成功)。ポジションはその選手の生涯最頻出ポジションで判定。データ: Opta(Stats Perform, Level 2 Restricted)。' },
+    foot:'定義: キャリーゲインm=Distance+ / ポストコンタクトm=Metres3合計 / DF Beaten=Attacking Qualities×Defender Beaten / オフロード=Pass×Offload(結果Own Player/To Ground/To Opposition)、成功=Own Player / タックル成功率=(成功各種+Offload Allowed/Pen Conceded)÷タックル(Missed/Ineffective除外) / ジャッカル=Collection×Jackal、成功=Success / OOA=Ruck OOAのqualifier4(Attacking/Defensive OOA) / キックメーター=Kick in Play区間のDistance+合計 / ラインアウトスロー成功率=投げ手個人のWon÷総投球(HOのみ表示) / ラインアウト成功率(捕球)=捕球者個人の自チーム投球Won÷総捕球、DFスティール=Lineout TakeのSteal系(LOのみ表示) / アタックスクラム成功率=Offensive Scrum(action=28)個人参加行のうちWon Outright/Won Free Kick/Won Penalty/Won Penalty Try/Won Try÷総参加数 / ディフェンススクラムPressure%=Defensive Scrum(action=29)個人参加行のうちLost Outright/Lost Free Kick/Lost Pen Con/Lost Reversed÷総参加数 / ディフェンススクラム成功率=Pressure%の分子にWon Outrightを加えたもの(反則を与えなければ成功)。ポジションはその選手の生涯最頻出ポジションで判定。レート系の数値(「80分あたり」)はプレー時間80分換算 -- 大学選手は出場試合数が少なく出場時間の差も大きいため、1試合平均ではなく実際のプレー時間で正規化している。合計出場時間が80分未満の場合は参考値として警告表示。データ: Opta(Stats Perform, Level 2 Restricted)。' },
   en:{ nav_home:'Home', nav_kick:'Kicking', nav_attack:'Attack', nav_defense:'Defense', nav_lineout:'Lineout', nav_scrum:'Scrum', nav_game:'Game Summary', nav_compare:'Player Compare', nav_player:'Player Stats', nav_recruit:'University Compare',
     logout_btn:'Sign out', lang_btn:'日本語',
     doctitle:'University Player Comparison — Rugby Analytics',
-    page_title:'University Player Comparison', page_sub:'For recruiting: compare two university players\' stats as totals and per-match averages (Data: Opta Stats Perform)',
+    page_title:'University Player Comparison', page_sub:'For recruiting: compare two university players\' stats as totals and rates per 80 minutes played (small-sample players are flagged; Data: Opta Stats Perform)',
     f_comp:'Competition', f_season:'Season', all_comp:'All competitions', all_season:'All seasons',
     team_a:'Team A', player_a:'Player A', team_b:'Team B', player_b:'Player B',
     pick_team:'Select team', pick_player:'Select player',
@@ -199,13 +206,22 @@ const UI = {
     lo_catch:'Lineout success% (catch)', lo_catch_n:'AT catches', lo_steal:'DF lineout steals',
     note_total:(tot)=>`Total ${tot}`,
     note_pct:(n,d)=>`${n} / ${d}`,
+    per80_suffix:'/80min',
+    sample_note:(gp,mins)=>`${gp} apps · ${Math.round(mins)} min`,
+    sample_warn:'⚠ Small sample — indicative only',
     off_scrum_pct:'Attack scrum success%', def_scrum_pressure:'Defense scrum pressure%', def_scrum_success:'Defense scrum success%',
-    foot:'Definitions: Carry metres=Distance+ / Post-contact m=sum of Metres3 / DF Beaten=Attacking Qualities×Defender Beaten / Offload=Pass×Offload (result Own Player/To Ground/To Opposition), success=Own Player / Tackle success=(success variants+Offload Allowed/Pen Conceded)÷tackles (Missed/Ineffective excluded) / Jackal=Collection×Jackal, success=Success / OOA=Ruck OOA qualifier4 (Attacking/Defensive OOA) / Kick metres=Distance+ summed over Kick in Play qualifiers / Lineout throw success=thrower\'s own Won÷own throws (Hookers only) / Lineout success (catch)=catcher\'s own-throw Won÷own catches, DF steal=Lineout Take Steal variants (Locks only) / Attack scrum success%=Offensive Scrum (action=28) individual participation rows with Won Outright/Won Free Kick/Won Penalty/Won Penalty Try/Won Try÷total participations / Defense scrum pressure%=Defensive Scrum (action=29) rows with Lost Outright/Lost Free Kick/Lost Pen Con/Lost Reversed÷total participations / Defense scrum success%=pressure% numerator plus Won Outright (no penalty conceded = success). Position = the player\'s career-long most frequent position. Data: Opta (Stats Perform, Level 2 Restricted).' }
+    foot:'Definitions: Carry metres=Distance+ / Post-contact m=sum of Metres3 / DF Beaten=Attacking Qualities×Defender Beaten / Offload=Pass×Offload (result Own Player/To Ground/To Opposition), success=Own Player / Tackle success=(success variants+Offload Allowed/Pen Conceded)÷tackles (Missed/Ineffective excluded) / Jackal=Collection×Jackal, success=Success / OOA=Ruck OOA qualifier4 (Attacking/Defensive OOA) / Kick metres=Distance+ summed over Kick in Play qualifiers / Lineout throw success=thrower\'s own Won÷own throws (Hookers only) / Lineout success (catch)=catcher\'s own-throw Won÷own catches, DF steal=Lineout Take Steal variants (Locks only) / Attack scrum success%=Offensive Scrum (action=28) individual participation rows with Won Outright/Won Free Kick/Won Penalty/Won Penalty Try/Won Try÷total participations / Defense scrum pressure%=Defensive Scrum (action=29) rows with Lost Outright/Lost Free Kick/Lost Pen Con/Lost Reversed÷total participations / Defense scrum success%=pressure% numerator plus Won Outright (no penalty conceded = success). Position = the player\'s career-long most frequent position. Rate stats ("per 80min") are normalized to actual playing time rather than games played, since university players have few appearances and widely varying minutes per match; total playing time under 80 minutes is flagged as indicative only. Data: Opta (Stats Perform, Level 2 Restricted).' }
 };
 let LANG = localStorage.getItem('rugbyAnalyticsLang') || ((navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'en');
 function U(){ return UI[LANG]; }
 function f1(v){ return v.toFixed(1); }
 function pct(n,d){ return d? (n/d*100) : 0; }
+// Per-80-minutes rather than per-game: university players have few appearances
+// and very uneven minutes per match (a 10-minute cameo and a full 80 both
+// counted as "1 game" otherwise), so rates are normalized to actual playing
+// time instead (2026-12, user request).
+const LOW_SAMPLE_MINUTES = 80;
+function per80(total, mins){ return mins? total/mins*80 : 0; }
 function emptyAcc(){ const c={}; PM.forEach(m=>c[m]=0); c.__m=0; return c; }
 
 function v(id){ return document.getElementById(id).value; }
@@ -273,7 +289,7 @@ function section(container, title){
 
 function totalAvgRow(card, label, ca, cb, key, digits){
   const totA = ca[key], totB = cb[key];
-  const avgA = ca.__m? totA/ca.__m : 0, avgB = cb.__m? totB/cb.__m : 0;
+  const avgA = per80(totA, ca.playtime), avgB = per80(totB, cb.playtime);
   cmpRow(card, label, avgA, avgB, 1,
     U().note_total(fmtVal(totA,digits)),
     U().note_total(fmtVal(totB,digits)));
@@ -336,8 +352,8 @@ function fwBlocks(container, posA, posB, ca, cb){
       loB ? `${U().lo_catch_n}: ${cb.lo_catch_total}` : '');
     const stealA = loA ? ca.lo_steal : null, stealB = loB ? cb.lo_steal : null;
     cmpRow(card, U().lo_steal, stealA, stealB, 0,
-      loA ? f1(ca.__m?ca.lo_steal/ca.__m:0)+'/match' : '',
-      loB ? f1(cb.__m?cb.lo_steal/cb.__m:0)+'/match' : '');
+      loA ? f1(per80(ca.lo_steal, ca.playtime))+U().per80_suffix : '',
+      loB ? f1(per80(cb.lo_steal, cb.playtime))+U().per80_suffix : '');
   }
 }
 
@@ -381,6 +397,13 @@ function render(){
   document.getElementById('pos-b').textContent = posB || '';
 
   const ca = accumFor(pA, teamA), cb = accumFor(pB, teamB);
+
+  const lowA = ca.playtime < LOW_SAMPLE_MINUTES, lowB = cb.playtime < LOW_SAMPLE_MINUTES;
+  const sampleA = document.getElementById('sample-a'), sampleB = document.getElementById('sample-b');
+  sampleA.textContent = U().sample_note(ca.__m, ca.playtime) + (lowA ? ' ' + U().sample_warn : '');
+  sampleA.className = 'sample' + (lowA ? ' warn' : '');
+  sampleB.textContent = U().sample_note(cb.__m, cb.playtime) + (lowB ? ' ' + U().sample_warn : '');
+  sampleB.className = 'sample' + (lowB ? ' warn' : '');
 
   // Playtime (season breakdown, ignores comp/season filters above)
   const ptCard = section(content, U().sec_time);
