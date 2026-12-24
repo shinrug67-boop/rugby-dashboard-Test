@@ -91,6 +91,21 @@ footer { margin-top:16px; font-size:12px; color:var(--ink-muted); }
 #logout-btn{font-size:12px;font-weight:700;color:var(--gold);background:var(--page);border:1px solid var(--border);
   border-radius:6px;padding:5px 11px;cursor:pointer;white-space:nowrap;}
 #logout-btn:hover{background:rgba(255,255,255,.06);}
+/* Print: this dark theme is all background-color/gradient, which browsers
+   strip out when printing while leaving the near-white text colors in
+   place -- the page prints as a blank white page. Flip the palette to
+   light and drop the interactive chrome instead (2026-12 user request,
+   same fix as recruit.html). */
+@media print {
+  :root { color-scheme: light;
+    --page:#ffffff; --surface:#ffffff; --surface-2:#f4f4f6; --ink-1:#111318; --ink-2:#33363f; --ink-muted:#5a5f6b;
+    --grid:#d9d9dc; --baseline:#b7a269; --border:#c7c7cc; --border-strong:#aaaaaa; }
+  body { background:#fff; }
+  .topnav, #lang-toggle, #logout-btn, .filters { display:none; }
+  .wrap { max-width:100%; padding:0; }
+  .cards { grid-template-columns:1fr; }
+  .kpi, .card, tr { break-inside:avoid; }
+}
 </style>
 </head>
 <body>
@@ -424,6 +439,13 @@ async function doLogout(){
   document.getElementById('f-season').addEventListener('change',()=>{ syncFilters(); render(); });
   ['f-round','f-team','f-metric'].forEach(id=>document.getElementById(id).addEventListener('change',render));
   let rT; addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(render,150); });
+  // The bar-chart SVG text colors are set once via cssColor() (a JS read of
+  // the live CSS custom property), so they're baked in as literal hex at
+  // render time -- the @media print stylesheet swap alone doesn't touch
+  // already-drawn SVG attributes. Re-render right before/after printing so
+  // those colors pick up the print (light) / screen (dark) palette (2026-12).
+  addEventListener('beforeprint', render);
+  addEventListener('afterprint', render);
 })();
 </script>
 </body>
